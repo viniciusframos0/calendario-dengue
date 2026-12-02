@@ -465,8 +465,8 @@ footer .equipe b { color: var(--ink); font-weight: 600; }
         <div class="form-linha">
           <div class="campo"><label for="sel-capital">Capital</label><select id="sel-capital"></select></div>
           <div class="campo"><label for="inp-geocode">Código IBGE</label><input type="text" id="inp-geocode" inputmode="numeric" size="9"></div>
-          <div class="campo"><label for="inp-ano1">De</label><input type="number" id="inp-ano1" min="2010" max="2026" value="2023" style="width:6em"></div>
-          <div class="campo"><label for="inp-ano2">Até</label><input type="number" id="inp-ano2" min="2010" max="2026" value="2025" style="width:6em"></div>
+          <div class="campo"><label for="inp-ano1">De</label><input type="number" id="inp-ano1" min="2010" max="2100" value="2023" style="width:6em"></div>
+          <div class="campo"><label for="inp-ano2">Até</label><input type="number" id="inp-ano2" min="2010" max="2100" value="2026" style="width:6em"></div>
         </div>
         <div class="url" id="url-api"></div>
         <div class="form-linha">
@@ -1983,6 +1983,7 @@ footer .equipe b { color: var(--ink); font-weight: 600; }
     const outro = document.createElement("option"); outro.value = ""; outro.textContent = "Outro município…"; sel.appendChild(outro);
     sel.value = "1501402";
     $("inp-geocode").value = "1501402";
+    $("inp-ano2").value = String(Math.max(2026, new Date().getFullYear()));
     sel.addEventListener("change", () => { if (sel.value) $("inp-geocode").value = sel.value; else $("inp-geocode").focus(); atualizarApi(); });
     $("inp-geocode").addEventListener("input", () => {
       const g = $("inp-geocode").value.trim();

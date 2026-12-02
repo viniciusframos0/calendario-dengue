@@ -1106,6 +1106,7 @@
     const outro = document.createElement("option"); outro.value = ""; outro.textContent = "Outro município…"; sel.appendChild(outro);
     sel.value = "1501402";
     $("inp-geocode").value = "1501402";
+    $("inp-ano2").value = String(Math.max(2026, new Date().getFullYear()));
     sel.addEventListener("change", () => { if (sel.value) $("inp-geocode").value = sel.value; else $("inp-geocode").focus(); atualizarApi(); });
     $("inp-geocode").addEventListener("input", () => {
       const g = $("inp-geocode").value.trim();
