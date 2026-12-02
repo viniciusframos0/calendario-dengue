@@ -178,6 +178,8 @@ section.bloco {
   font-size: .62rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
 @media (max-width: 760px) { .mes-a .coroa .longo { display: none; } .mes-a .coroa { font-size: .6rem; padding: 2px 6px; } }
 @media (min-width: 761px) { .mes-a .coroa .curto { display: none; } }
+.cal-acoes.multi .mes-a .coroa .longo { display: none; }
+.cal-acoes.multi .mes-a .coroa .curto { display: inline; }
 .leg-acoes { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .84rem; color: var(--ink-2); }
 .leg-acoes span { display: inline-flex; align-items: center; gap: 6px; }
 .leg-acoes i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
@@ -354,7 +356,7 @@ footer .equipe b { color: var(--ink); font-weight: 600; }
         <p class="nota-ajuste">q = indiferença, p = preferência estrita, v = veto. Valem para os dois métodos. O site mantém q ≤ p ≤ v.</p>
       </div>
       <div class="grupo" style="align-self:end; display:grid; gap:10px; justify-items:start">
-        <p class="small muted">Configuração do artigo: pesos 0,40 · 0,30 · 0,15 · 0,15 e limiares de 10 %, 30 % e 70 %.</p>
+        <p class="small muted">Configuração do artigo: pesos 0,40 · 0,30 · 0,15 · 0,15 e limiares de 10 %, 40 % e 80 %.</p>
         <button class="btn primario" id="btn-artigo">Voltar à configuração do artigo</button>
       </div>
     </div>
@@ -540,7 +542,7 @@ footer .equipe b { color: var(--ink); font-weight: 600; }
   ];
   const CRITERIOS = ["casos_est", "Rt", "umidmed", "tempmed"];
   const PESOS_PADRAO = [0.40, 0.30, 0.15, 0.15];
-  const FRACOES_PADRAO = { q: 0.10, p: 0.30, v: 0.70 };
+  const FRACOES_PADRAO = { q: 0.10, p: 0.40, v: 0.80 };
   const NIVEIS_SIGMA = { S1: 1.0, S2: 0.8, S3: 0.6, S4: 0.4, S5: 0.2 };
 
   /** sum() do Python ≥ 3.12 para floats: soma compensada de Neumaier. */
@@ -1324,6 +1326,7 @@ footer .equipe b { color: var(--ink); font-weight: 600; }
 
     const ROT_AC = { prev: "Prevenção", assist: "Assistência", calor: "Atenção ao calor", trans: "Transição", rotina: "Rotina" };
     const box = $("cal-acoes"); box.innerHTML = "";
+    box.classList.toggle("multi", max.length > 1);
     for (const i of idx) {
       const d = document.createElement("div");
       d.className = "mes-a " + tipo[i] + (max.includes(i) ? " max" : "");
@@ -1382,7 +1385,7 @@ footer .equipe b { color: var(--ink); font-weight: 600; }
       "Transição: o mês logo depois da carga. Os demais ficam na rotina. Mude a cidade, os anos, os pesos ou os limiares e o calendário se refaz.";
   }
 
-  function nomesNaPosicao(r, m, p) { return r[m].ordem.filter((i) => r[m].posicao[i] === p).map((i) => MESES[i]); }
+  function nomesNaPosicao(r, m, p) { return r[m].ordem.filter((i) => r[m].posicao[i] === p).sort((a, b) => a - b).map((i) => MESES[i]); }
 
   function renderResumo(res) {
     const r = res.r;
@@ -1400,7 +1403,7 @@ footer .equipe b { color: var(--ink); font-weight: 600; }
       const k = document.createElement("span"); k.className = "chave"; k.style.background = COR_MET[m];
       h.append(k, document.createTextNode(METODOS[m] + (m === "iii" ? " · com pesos" : " · sem pesos")));
       const ul = document.createElement("ol"); ul.className = "top-lista";
-      const topo = r[m].ordem.filter((i) => r[m].posicao[i] <= 3);
+      const topo = r[m].ordem.filter((i) => r[m].posicao[i] <= 3).sort((a, b) => r[m].posicao[a] - r[m].posicao[b] || a - b);
       let ultimaPos = null;
       for (const i of topo) {
         const li = document.createElement("li");

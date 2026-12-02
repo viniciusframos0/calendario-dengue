@@ -15,7 +15,7 @@
   ];
   const CRITERIOS = ["casos_est", "Rt", "umidmed", "tempmed"];
   const PESOS_PADRAO = [0.40, 0.30, 0.15, 0.15];
-  const FRACOES_PADRAO = { q: 0.10, p: 0.30, v: 0.70 };
+  const FRACOES_PADRAO = { q: 0.10, p: 0.40, v: 0.80 };
   const NIVEIS_SIGMA = { S1: 1.0, S2: 0.8, S3: 0.6, S4: 0.4, S5: 0.2 };
 
   /** sum() do Python ≥ 3.12 para floats: soma compensada de Neumaier. */

@@ -426,6 +426,7 @@
 
     const ROT_AC = { prev: "Prevenção", assist: "Assistência", calor: "Atenção ao calor", trans: "Transição", rotina: "Rotina" };
     const box = $("cal-acoes"); box.innerHTML = "";
+    box.classList.toggle("multi", max.length > 1);
     for (const i of idx) {
       const d = document.createElement("div");
       d.className = "mes-a " + tipo[i] + (max.includes(i) ? " max" : "");
@@ -484,7 +485,7 @@
       "Transição: o mês logo depois da carga. Os demais ficam na rotina. Mude a cidade, os anos, os pesos ou os limiares e o calendário se refaz.";
   }
 
-  function nomesNaPosicao(r, m, p) { return r[m].ordem.filter((i) => r[m].posicao[i] === p).map((i) => MESES[i]); }
+  function nomesNaPosicao(r, m, p) { return r[m].ordem.filter((i) => r[m].posicao[i] === p).sort((a, b) => a - b).map((i) => MESES[i]); }
 
   function renderResumo(res) {
     const r = res.r;
@@ -502,7 +503,7 @@
       const k = document.createElement("span"); k.className = "chave"; k.style.background = COR_MET[m];
       h.append(k, document.createTextNode(METODOS[m] + (m === "iii" ? " · com pesos" : " · sem pesos")));
       const ul = document.createElement("ol"); ul.className = "top-lista";
-      const topo = r[m].ordem.filter((i) => r[m].posicao[i] <= 3);
+      const topo = r[m].ordem.filter((i) => r[m].posicao[i] <= 3).sort((a, b) => r[m].posicao[a] - r[m].posicao[b] || a - b);
       let ultimaPos = null;
       for (const i of topo) {
         const li = document.createElement("li");
