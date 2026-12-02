@@ -2,7 +2,7 @@
 
 Site interativo que aplica os métodos **ELECTRE III** e **ELECTRE IV** a dados semanais do [InfoDengue](https://info.dengue.mat.br) e indica em quais meses priorizar ações de prevenção e controle da dengue.
 
-Abra o site em: **https://viniciusframos0.github.io/calendario-dengue/**
+Abra o site em: **https://electredengue.com.br**
 
 ## O que o site faz
 
