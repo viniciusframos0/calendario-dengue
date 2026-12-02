@@ -139,8 +139,10 @@ section.bloco {
 .mes-a.prev .nm, .mes-a.assist .nm { color: #fff; }
 .mes-a.calor { background: #f2c14e; border-color: #e0ad2c; color: #3d2e00; }
 .mes-a.calor .nm { color: #2b2000; }
-.mes-a.manut { background: color-mix(in srgb, #2e8b3a 12%, var(--surface)); border-color: color-mix(in srgb, #2e8b3a 35%, var(--surface)); }
-.mes-a.manut .ac { color: #2e8b3a; font-weight: 600; }
+.mes-a.trans { background: #8e7cc3; border-color: #8e7cc3; color: #fff; }
+.mes-a.trans .nm { color: #fff; }
+.mes-a.rotina { background: color-mix(in srgb, #2e8b3a 12%, var(--surface)); border-color: color-mix(in srgb, #2e8b3a 35%, var(--surface)); }
+.mes-a.rotina .ac { color: #2e8b3a; font-weight: 600; }
 .mes-a.max { outline: 3px solid var(--ink); outline-offset: 2px; }
 .mes-a .coroa { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--surface);
   font-size: .62rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
@@ -271,6 +273,9 @@ details.metodo ul { margin: 10px 0 0; padding-left: 1.2em; display: grid; gap: 6
 .tip .r b { font-weight: 600; }
 
 footer { padding-block: 10px 40px; color: var(--ink-3); font-size: .82rem; display: grid; gap: 6px; }
+footer .equipe { border-top: 1px solid var(--rule); padding-top: 14px; margin-bottom: 6px; display: grid; gap: 4px; }
+footer .equipe p { margin: 0; color: var(--ink-2); font-size: .86rem; }
+footer .equipe b { color: var(--ink); font-weight: 600; }
 
 @media (max-width: 640px) {
   .filtros { position: static; }
@@ -466,7 +471,7 @@ footer { padding-block: 10px 40px; color: var(--ink-3); font-size: .82rem; displ
       <summary>Como o site calcula</summary>
       <ul>
         <li>As contas são uma tradução direta dos scripts Python do artigo (<span class="mono">dados_dengue.py</span>, <span class="mono">electre_comum.py</span>, <span class="mono">electre_iii.py</span>, <span class="mono">electre_iv.py</span>). A tradução foi testada contra o Python em 17 combinações de cidade e período: matrizes, credibilidades, destilações e pré-ordens saíram idênticas.</li>
-        <li>A configuração do artigo usa as 197 semanas de Belém da SE 202301 (início em 01/01/2023) à SE 202640 (início em 04/10/2026). Janeiro a setembro têm os quatro anos; outubro de 2026 entra com uma semana; novembro e dezembro usam 2023 a 2025.</li>
+        <li>A configuração do artigo usa as 200 semanas de Belém da SE 202301 (início em 01/01/2023) à SE 202643 (25 a 31/10/2026). Janeiro a outubro têm os quatro anos; novembro e dezembro usam 2023 a 2025.</li>
         <li>Cada mês entra na matriz pela média semanal de cada critério, reunindo todos os anos marcados. A semana 01 que começa em dezembro vai para janeiro do ano seguinte, como as semanas 202401 e 202501.</li>
         <li>Todos os critérios são de maximização. Os limiares q, p e v são frações da amplitude de cada critério na matriz atual, por isso se ajustam a cada cidade e período.</li>
         <li>Destilação com s(λ) = 0,30 − 0,15λ. A mediana é a média dos postos descendente e ascendente; a posição mostrada no site numera os meses pela mediana. A pré-ordem final usa a interseção das duas destilações.</li>
@@ -478,8 +483,12 @@ footer { padding-block: 10px 40px; color: var(--ink-3); font-size: .82rem; displ
 </main>
 
 <footer class="wrap">
-  <span>Dados: InfoDengue (Fiocruz e parceiros), endpoint alertcity. Belém de 2015 até a semana 40 de 2026; Manaus e Macapá de 2015 a 2025.</span>
-  <span>Métodos: Roy (1978) para o ELECTRE III; Roy e Hugonnier (1982) para o ELECTRE IV.</span>
+  <div class="equipe">
+    <span class="eyebrow">Equipe</span>
+    <p>Site e artigo desenvolvidos por <b>Fernando Dimas</b>, <b>Gustavo Claude</b> e <b>Vinícius</b>, no artigo <i>ELECTRE III e IV para Priorização Mensal do Controle da Dengue em Belém</i>.</p>
+  </div>
+  <span>Dados: InfoDengue (Fiocruz e parceiros), endpoint alertcity. Belém de 2015 até a semana 43 de 2026; Manaus e Macapá de 2015 a 2025.</span>
+  <span>Métodos: Roy (1978) para o ELECTRE III; Roy e Hugonnard (1982) para o ELECTRE IV.</span>
 </footer>
 
 <div class="tip" id="tip" hidden></div>
