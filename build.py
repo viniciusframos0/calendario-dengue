@@ -36,6 +36,7 @@ pagina = """<!doctype html>
 <meta name="twitter:title" content="Em quais meses priorizar o combate à dengue?">
 <meta name="twitter:description" content="Calendário de ações com ELECTRE III e IV e dados do InfoDengue.">
 <meta name="twitter:image" content="https://electredengue.com.br/og-image.png">
+<script>try{var t=localStorage.getItem("tema");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>

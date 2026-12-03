@@ -1177,6 +1177,20 @@
   }
 
   const reRender = () => atualizar(true);
+  /* aparência: automático (padrão), claro ou escuro */
+  function aplicarTema(t) {
+    if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    else { t = "auto"; document.documentElement.removeAttribute("data-theme"); }
+    document.querySelectorAll("#alt-tema button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === t)));
+    try { if (t === "auto") localStorage.removeItem("tema"); else localStorage.setItem("tema", t); } catch (e) { /* sem armazenamento: vale só nesta visita */ }
+  }
+  (function () {
+    let t = "auto";
+    try { t = localStorage.getItem("tema") || "auto"; } catch (e) { /* ignora */ }
+    aplicarTema(t);
+    document.querySelectorAll("#alt-tema button").forEach((b) => b.addEventListener("click", () => aplicarTema(b.dataset.tema)));
+  })();
+
   if (window.matchMedia) {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     if (mq.addEventListener) mq.addEventListener("change", reRender);
