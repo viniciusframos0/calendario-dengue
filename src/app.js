@@ -198,11 +198,11 @@
     sel.value = state.cidade;
   }
 
+  const ARTIGO = ["belem", "macapa", "manaus"];
   function presetsDe(c) {
     const ps = [];
-    if (c.id === "belem") {
+    if (ARTIGO.includes(c.id)) {
       ps.push(["2023–2026 · artigo", [2023, 2024, 2025, 2026]]);
-      ps.push(["2025 · versão preliminar", [2025]]);
     } else {
       const ult = c.completos[c.completos.length - 1];
       if (ult) ps.push([String(ult), [ult]]);
@@ -344,8 +344,7 @@
     const b = document.createElement("span");
     const padrao = ehPadrao();
     let texto, ok = true;
-    if (padrao && state.cidade === "belem" && mesmoConj(state.anos, [2023, 2024, 2025, 2026])) texto = "Configuração do artigo · 200 semanas, da SE 202301 à SE 202643";
-    else if (padrao && state.cidade === "belem" && mesmoConj(state.anos, [2025])) texto = "Recorte de 2025 · versão preliminar do artigo";
+    if (padrao && ARTIGO.includes(state.cidade) && mesmoConj(state.anos, [2023, 2024, 2025, 2026])) texto = "Configuração do artigo · 200 semanas (SE 202301 a 202643), extração de 30/11/2026";
     else if (padrao) texto = "Pesos e limiares do artigo aplicados a outro recorte";
     else { texto = "Pesos ou limiares alterados em relação ao artigo"; ok = false; }
     b.className = "badge" + (ok ? "" : " off");
@@ -446,7 +445,7 @@
       '<span>O número é a posição combinada do ELECTRE III e IV; o contorno marca a prioridade máxima.</span>';
 
     const grupo = (t) => porOrdem.filter((i) => tipo[i] === t);
-    const low = (g) => lista(g.map((i) => MESES[i].toLowerCase()));
+    const low = (g) => lista(g.slice().sort((x, y) => x - y).map((i) => MESES[i].toLowerCase()));
     const motivo = (i) => "<li><b>" + MESES[i] + " (" + ordem[i] + "º)</b>: " + (
       tipo[i] === "prev" ? (prevAcelera ? "Rt " + fmt(M[i][jRt], 2) + ", o maior antes do pico de " + MESES[pico].toLowerCase() + "; a transmissão está acelerando"
                                         : "mês anterior ao pico de " + MESES[pico].toLowerCase() + "; o Rt não passou de 1 antes do pico (" + fmt(M[i][jRt], 2) + ")")
