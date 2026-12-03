@@ -135,7 +135,8 @@ section.bloco {
 .mes-a { position: relative; display: grid; gap: 4px; align-content: start; justify-items: center; text-align: center;
   padding: 10px 4px 9px; border-radius: 9px; border: 1px solid var(--rule); background: var(--surface-2); color: var(--ink-2); min-height: 92px; }
 .mes-a .nm { font-family: var(--f-display); font-weight: 800; font-size: 1.05rem; color: var(--ink); }
-.mes-a .ps { font-family: var(--f-mono); font-size: .74rem; }
+.mes-a .ps { font-family: var(--f-mono); font-size: .72rem; display: grid; line-height: 1.3; white-space: nowrap; }
+.mes-a { min-width: 0; }
 .mes-a .ac { font-size: .72rem; font-weight: 700; line-height: 1.15; }
 .mes-a.prev { background: #e0662a; border-color: #e0662a; color: #fff; }
 .mes-a.assist { background: #1f6fb2; border-color: #1f6fb2; color: #fff; }
@@ -153,6 +154,7 @@ section.bloco {
 @media (min-width: 761px) { .mes-a .coroa .curto { display: none; } }
 .cal-acoes.multi .mes-a .coroa .longo { display: none; }
 .cal-acoes.multi .mes-a .coroa .curto { display: inline; }
+.mes-a .coroa.um { background: var(--surface); color: var(--ink); border: 1.5px solid var(--ink); }
 .leg-acoes { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .84rem; color: var(--ink-2); }
 .leg-acoes span { display: inline-flex; align-items: center; gap: 6px; }
 .leg-acoes i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }

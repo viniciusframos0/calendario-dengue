@@ -391,14 +391,13 @@
     const idx = MESES.map((_, i) => i);
     const proximo = (i) => (i + 1) % 12, anterior = (i) => (i + 11) % 12;
     // 1) prioridade: média das posições normalizadas no III e no IV (0 = melhor)
-    const norm = (m, i) => { const mx = Math.max(...r[m].posicao); return mx > 1 ? (r[m].posicao[i] - 1) / (mx - 1) : 0; };
-    const comb = idx.map((i) => (norm("iii", i) + norm("iv", i)) / 2);
-    const valores = [...new Set(comb.map((v) => +v.toFixed(9)))].sort((a, b) => a - b);
-    const ordem = idx.map((i) => valores.indexOf(+comb[i].toFixed(9)) + 1);
-    const porOrdem = idx.slice().sort((a, b) => comb[a] - comb[b] || a - b);
-    const corte = comb[porOrdem[2]];
-    const topo = porOrdem.filter((i) => comb[i] <= corte + 1e-9);
-    const max = idx.filter((i) => ordem[i] === 1);
+    // prioridade: a própria pré-ordem final de cada método (posição 1 = primeira classe)
+    const P3 = r.iii.posicao, P4 = r.iv.posicao;
+    const ambos = idx.filter((i) => P3[i] === 1 && P4[i] === 1);
+    const soIII = idx.filter((i) => P3[i] === 1 && P4[i] !== 1);
+    const soIV = idx.filter((i) => P4[i] === 1 && P3[i] !== 1);
+    const porOrdem = idx.slice().sort((a, b) => (P3[a] + P4[a]) - (P3[b] + P4[b]) || a - b);
+    const pos = (i) => "III " + P3[i] + "º · IV " + P4[i] + "º";
     const ext = (j) => { const col = M.map((l) => l[j]); return [Math.min(...col), Math.max(...col)]; };
     const nz = (i, j) => { const [a, b] = ext(j); return b > a ? (M[i][j] - a) / (b - a) : 0; };
     // 2) carga (assistência): bloco contínuo em volta do pico de casos, com os meses a menos de p do pico
@@ -427,14 +426,16 @@
 
     const ROT_AC = { prev: "Prevenção", assist: "Assistência", calor: "Atenção ao calor", trans: "Transição", rotina: "Rotina" };
     const box = $("cal-acoes"); box.innerHTML = "";
-    box.classList.toggle("multi", max.length > 1);
+    box.classList.toggle("multi", ambos.length > 1);
     for (const i of idx) {
       const d = document.createElement("div");
-      d.className = "mes-a " + tipo[i] + (max.includes(i) ? " max" : "");
+      d.className = "mes-a " + tipo[i] + (ambos.includes(i) ? " max" : "");
       d.setAttribute("role", "listitem");
-      d.innerHTML = (max.includes(i) ? '<span class="coroa"><span class="longo">Prioridade máxima</span><span class="curto">★ Máxima</span></span>' : "") +
-        '<span class="nm">' + ABR[i] + '</span><span class="ps">' + ordem[i] + 'º</span><span class="ac">' + ROT_AC[tipo[i]] + "</span>";
-      d.title = MESES[i] + ": " + ordem[i] + "º na posição combinada (III " + r.iii.posicao[i] + "º · IV " + r.iv.posicao[i] + "º). " +
+      const selo = ambos.includes(i) ? '<span class="coroa"><span class="longo">1º nos dois métodos</span><span class="curto">★ 1º</span></span>'
+        : soIII.includes(i) ? '<span class="coroa um"><span class="longo">1º no III</span><span class="curto">1º III</span></span>'
+        : soIV.includes(i) ? '<span class="coroa um"><span class="longo">1º no IV</span><span class="curto">1º IV</span></span>' : "";
+      d.innerHTML = selo + '<span class="nm">' + ABR[i] + '</span><span class="ps"><span>III ' + P3[i] + 'º</span><span>IV ' + P4[i] + 'º</span></span><span class="ac">' + ROT_AC[tipo[i]] + "</span>";
+      d.title = MESES[i] + ": " + P3[i] + "º no ELECTRE III e " + P4[i] + "º no ELECTRE IV. " +
         "Casos " + fmt(M[i][jC], 0) + "/semana · Rt " + fmt(M[i][jRt], 2) + " · " + fmt(M[i][jT], 1) + " °C";
       box.appendChild(d);
     }
@@ -444,11 +445,11 @@
       '<span><i style="background:#f2c14e"></i>Atenção ao calor: o veto térmico impede a carga de cobrir o mês</span>' +
       '<span><i style="background:#8e7cc3"></i>Transição: decidir com os dados do ano</span>' +
       '<span><i style="background:color-mix(in srgb,#2e8b3a 25%,#fff);border:1px solid #2e8b3a"></i>Rotina</span>' +
-      '<span>O número é a posição combinada do ELECTRE III e IV; o contorno marca a prioridade máxima.</span>';
+      '<span>Os números são a posição do mês na pré-ordem final de cada método; o contorno marca os meses na primeira classe dos dois.</span>';
 
     const grupo = (t) => porOrdem.filter((i) => tipo[i] === t);
     const low = (g) => lista(g.slice().sort((x, y) => x - y).map((i) => MESES[i].toLowerCase()));
-    const motivo = (i) => "<li><b>" + MESES[i] + " (" + ordem[i] + "º)</b>: " + (
+    const motivo = (i) => "<li><b>" + MESES[i] + " (" + pos(i) + ")</b>: " + (
       tipo[i] === "prev" ? (prevAcelera ? "Rt " + fmt(M[i][jRt], 2) + ", o maior nos meses antes da assistência; a transmissão está acelerando"
                                         : "mês anterior à assistência; o Rt não passou de 1 antes dela (" + fmt(M[i][jRt], 2) + ")")
       : tipo[i] === "calor" ? fmt(M[i][jT], 1) + " °C" + (vetoDe[i].length
@@ -475,12 +476,16 @@
     }).join("");
 
     const gA = grupo("assist"), gK = grupo("calor"), gR = grupo("rotina");
-    $("txt-acoes").textContent = "Em " + c.nome + " (" + textoPeriodo(res.anos) + "), a prioridade máxima é " + low(max) + ". " +
+    const topoTexto = ambos.length
+      ? (ambos.length > 1 ? low(ambos) + " ficam juntos na primeira classe dos dois métodos, sem que um supere o outro" : low(ambos) + " é a primeira classe dos dois métodos") +
+        (soIII.length ? "; " + low(soIII) + " também é 1º no ELECTRE III" : "") + (soIV.length ? "; " + low(soIV) + " também é 1º no ELECTRE IV" : "") + "."
+      : "não há mês na primeira classe dos dois métodos: o ELECTRE III coloca " + low(soIII) + " em primeiro e o ELECTRE IV, " + low(soIV) + ".";
+    $("txt-acoes").textContent = "Em " + c.nome + " (" + textoPeriodo(res.anos) + "), " + topoTexto + " " +
       "Prevenção em " + MESES[prev].toLowerCase() + (prevAcelera ? ", quando o Rt acelera antes da carga" : ", o mês anterior à carga") +
       "; assistência em " + low(gA) + (gK.length ? "; atenção ao calor em " + faixas(gK).toLowerCase() : "") +
       (tipo[trans] === "trans" ? "; " + MESES[trans].toLowerCase() + " decidido pelos dados do ano" : "") +
       (gR.length ? "; rotina em " + faixas(gR).toLowerCase() : "") + ".";
-    $("regra-acoes").textContent = "Como é montado. Prioridade: o número de cada mês é a média das suas posições no ELECTRE III e no IV (normalizadas, porque os métodos têm números de classes diferentes); o contorno marca o primeiro lugar. " +
+    $("regra-acoes").textContent = "Como é montado. Prioridade: cada mês mostra a sua posição na pré-ordem final do ELECTRE III e do ELECTRE IV, sem nenhuma média; o selo indica quem está na primeira classe de cada método. " +
       "As posturas seguem a ordem de uma temporada. Assistência: o pico de casos e os meses seguidos em volta dele cuja diferença para o pico fica abaixo do limiar de preferência p dos casos. " +
       "Prevenção: sempre antes da assistência, no mês de maior Rt acima de 1 entre os três que a antecedem (sem Rt acima de 1, o mês logo antes). Transição: o mês logo depois da assistência. " +
       "Atenção ao calor: meses que a assistência não sobreclassifica porque a diferença de temperatura passa do veto. Os demais ficam na rotina. Mude a cidade, os anos ou os limiares e o calendário se refaz.";
