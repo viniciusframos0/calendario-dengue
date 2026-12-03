@@ -401,27 +401,29 @@
     const max = idx.filter((i) => ordem[i] === 1);
     const ext = (j) => { const col = M.map((l) => l[j]); return [Math.min(...col), Math.max(...col)]; };
     const nz = (i, j) => { const [a, b] = ext(j); return b > a ? (M[i][j] - a) / (b - a) : 0; };
-    // 2) transmissão (prevenção): maior Rt acima de 1 nos três meses antes do pico de casos
+    // 2) carga (assistência): bloco contínuo em volta do pico de casos, com os meses a menos de p do pico
     const pico = idx.reduce((a, b) => (M[b][jC] > M[a][jC] ? b : a), 0);
-    const janela = [3, 2, 1].map((k) => (pico - k + 12) % 12);
-    const comRt = janela.filter((i) => M[i][jRt] > 1);
-    const prev = comRt.length ? comRt.reduce((a, b) => (M[b][jRt] > M[a][jRt] ? b : a)) : janela[2];
-    const prevAcelera = M[prev][jRt] > 1;
-    // 3) carga (assistência): meses do topo que estão lá pelos casos; sem nenhum, o pico de casos
+    const [cMin, cMax] = ext(jC), pC = state.fr.p * (cMax - cMin);
+    const perto = (i) => M[pico][jC] - M[i][jC] < pC;
+    let ini = pico, fim = pico, n = 1;
+    while (n < 9 && perto(anterior(ini))) { ini = anterior(ini); n++; }
+    while (n < 9 && perto(proximo(fim))) { fim = proximo(fim); n++; }
+    const carga = []; for (let i = ini; ; i = proximo(i)) { carga.push(i); if (i === fim) break; }
     const tipo = idx.map(() => "rotina");
+    carga.forEach((i) => (tipo[i] = "assist"));
+    // 3) transmissão (prevenção): sempre antes da carga; maior Rt acima de 1 nos três meses que a antecedem
+    const janela = [3, 2, 1].map((k) => (ini - k + 12) % 12).filter((i) => tipo[i] === "rotina");
+    const comRt = janela.filter((i) => M[i][jRt] > 1);
+    const prev = comRt.length ? comRt.reduce((a, b) => (M[b][jRt] > M[a][jRt] ? b : a)) : anterior(ini);
+    const prevAcelera = M[prev][jRt] > 1;
     tipo[prev] = "prev";
-    for (const i of topo) if (i !== prev && nz(i, jC) >= 0.5) tipo[i] = "assist";
-    if (!idx.some((i) => tipo[i] === "assist")) tipo[pico === prev ? porOrdem.find((i) => i !== prev) : pico] = "assist";
-    const carga = idx.filter((i) => tipo[i] === "assist");
-    // 4) calor: meses que a carga não consegue sobreclassificar por causa do veto da temperatura
+    // 4) transição: o mês logo depois da carga, decidido com os dados do ano
+    const trans = proximo(fim);
+    if (tipo[trans] === "rotina") tipo[trans] = "trans";
+    // 5) calor: meses que a carga não consegue sobreclassificar por causa do veto da temperatura
     const [tMin, tMax] = ext(jT), vT = state.fr.v * (tMax - tMin);
     const vetoDe = idx.map((m) => carga.filter((a) => M[m][jT] - M[a][jT] >= vT));
     for (const m of idx) if (tipo[m] === "rotina" && vetoDe[m].length) tipo[m] = "calor";
-    // 5) transição: o mês logo depois do bloco de carga, decidido com os dados do ano
-    let fim = carga.includes(pico) ? pico : carga[0];
-    while (tipo[proximo(fim)] === "assist") fim = proximo(fim);
-    const trans = proximo(fim);
-    if (tipo[trans] === "rotina") tipo[trans] = "trans";
 
     const ROT_AC = { prev: "Prevenção", assist: "Assistência", calor: "Atenção ao calor", trans: "Transição", rotina: "Rotina" };
     const box = $("cal-acoes"); box.innerHTML = "";
@@ -437,8 +439,8 @@
       box.appendChild(d);
     }
     $("leg-acoes").innerHTML =
-      '<span><i style="background:#e0662a"></i>Prevenção (transmissão): Rt acelerando antes do pico</span>' +
-      '<span><i style="background:#1f6fb2"></i>Assistência (carga): maior volume de casos</span>' +
+      '<span><i style="background:#e0662a"></i>Prevenção (transmissão): Rt acelerando antes da assistência</span>' +
+      '<span><i style="background:#1f6fb2"></i>Assistência (carga): meses seguidos em volta do pico de casos</span>' +
       '<span><i style="background:#f2c14e"></i>Atenção ao calor: o veto térmico impede a carga de cobrir o mês</span>' +
       '<span><i style="background:#8e7cc3"></i>Transição: decidir com os dados do ano</span>' +
       '<span><i style="background:color-mix(in srgb,#2e8b3a 25%,#fff);border:1px solid #2e8b3a"></i>Rotina</span>' +
@@ -447,12 +449,12 @@
     const grupo = (t) => porOrdem.filter((i) => tipo[i] === t);
     const low = (g) => lista(g.slice().sort((x, y) => x - y).map((i) => MESES[i].toLowerCase()));
     const motivo = (i) => "<li><b>" + MESES[i] + " (" + ordem[i] + "º)</b>: " + (
-      tipo[i] === "prev" ? (prevAcelera ? "Rt " + fmt(M[i][jRt], 2) + ", o maior antes do pico de " + MESES[pico].toLowerCase() + "; a transmissão está acelerando"
-                                        : "mês anterior ao pico de " + MESES[pico].toLowerCase() + "; o Rt não passou de 1 antes do pico (" + fmt(M[i][jRt], 2) + ")")
+      tipo[i] === "prev" ? (prevAcelera ? "Rt " + fmt(M[i][jRt], 2) + ", o maior nos meses antes da assistência; a transmissão está acelerando"
+                                        : "mês anterior à assistência; o Rt não passou de 1 antes dela (" + fmt(M[i][jRt], 2) + ")")
       : tipo[i] === "calor" ? fmt(M[i][jT], 1) + " °C" + (vetoDe[i].length
           ? ", " + fmt(M[i][jT] - M[vetoDe[i][0]][jT], 2) + " °C acima de " + MESES[vetoDe[i][0]].toLowerCase() + " (veto de " + fmt(vT, 2) + " °C)"
           : ", entre os mais quentes") + "; " + fmt(M[i][jC], 0) + " casos/semana e Rt " + fmt(M[i][jRt], 2)
-      : fmt(M[i][jC], 0) + " casos/semana; Rt " + fmt(M[i][jRt], 2)) + "</li>";
+      : fmt(M[i][jC], 0) + " casos/semana" + (i === pico ? ", o pico do ano" : ", " + fmt(M[pico][jC] - M[i][jC], 0) + " abaixo do pico (p = " + fmt(pC, 0) + ")") + "; Rt " + fmt(M[i][jRt], 2)) + "</li>";
     const P = [
       { t: "prev", cor: "#e0662a", tit: "Prevenção · transmissão", txt: "Agir antes de os casos crescerem: controle do vetor, vigilância e campanhas.",
         ic: [["fumace", "Fumacê (nebulização espacial)"], ["agente", "Agentes de Endemias reforçados"]] },
@@ -467,21 +469,21 @@
       const g = grupo(p.t);
       const corpo = !g.length ? '<p class="vazio">Nenhum mês neste grupo com a configuração atual.</p>'
         : p.t === "rotina" ? '<p class="meses">' + esc(faixas(g)) + "</p>"
-        : '<p class="meses">' + esc(p.t === "calor" ? faixas(g) : lista(g.map((i) => MESES[i]))) + "</p><ul>" + g.slice().sort((a, b) => p.t === "calor" ? ((a - fim + 12) % 12) - ((b - fim + 12) % 12) : 0).map(motivo).join("") + "</ul>";
+        : '<p class="meses">' + esc(p.t === "calor" ? faixas(g) : lista(g.slice().sort((a, b) => ((a - ini + 12) % 12) - ((b - ini + 12) % 12)).map((i) => MESES[i]))) + "</p><ul>" + g.slice().sort((a, b) => p.t === "calor" ? ((a - fim + 12) % 12) - ((b - fim + 12) % 12) : ((a - ini + 12) % 12) - ((b - ini + 12) % 12)).map(motivo).join("") + "</ul>";
       const ic = p.ic ? '<div class="icones">' + p.ic.map(([k, l]) => "<div>" + ICONE[k] + "<span>" + l + "</span></div>").join("") + "</div>" : "";
       return '<div class="plano" style="--cor:' + p.cor + '"><h3>' + p.tit + "</h3>" + corpo + '<p class="small">' + p.txt + "</p>" + ic + "</div>";
     }).join("");
 
     const gA = grupo("assist"), gK = grupo("calor"), gR = grupo("rotina");
     $("txt-acoes").textContent = "Em " + c.nome + " (" + textoPeriodo(res.anos) + "), a prioridade máxima é " + low(max) + ". " +
-      "Prevenção em " + MESES[prev].toLowerCase() + (prevAcelera ? ", quando o Rt acelera antes do pico" : ", o mês anterior ao pico") +
+      "Prevenção em " + MESES[prev].toLowerCase() + (prevAcelera ? ", quando o Rt acelera antes da carga" : ", o mês anterior à carga") +
       "; assistência em " + low(gA) + (gK.length ? "; atenção ao calor em " + faixas(gK).toLowerCase() : "") +
       (tipo[trans] === "trans" ? "; " + MESES[trans].toLowerCase() + " decidido pelos dados do ano" : "") +
       (gR.length ? "; rotina em " + faixas(gR).toLowerCase() : "") + ".";
-    $("regra-acoes").textContent = "Como é montado. Prioridade: média das posições de cada mês no ELECTRE III e no IV (normalizadas, porque os métodos têm números de classes diferentes); os três primeiros, com empates, formam o grupo prioritário. " +
-      "Prevenção: o ELECTRE ordena a prioridade, mas prevenir é agir antes do pico, quando ainda há poucos casos; por isso ela é escolhida à parte, como o mês de maior Rt acima de 1 nos três meses antes do pico de casos. " +
-      "Assistência: meses do grupo prioritário com casos acima da metade da escala do ano. Atenção ao calor: meses que a carga não sobreclassifica porque a diferença de temperatura passa do veto. " +
-      "Transição: o mês logo depois da carga. Os demais ficam na rotina. Mude a cidade, os anos, os pesos ou os limiares e o calendário se refaz.";
+    $("regra-acoes").textContent = "Como é montado. Prioridade: o número de cada mês é a média das suas posições no ELECTRE III e no IV (normalizadas, porque os métodos têm números de classes diferentes); o contorno marca o primeiro lugar. " +
+      "As posturas seguem a ordem de uma temporada. Assistência: o pico de casos e os meses seguidos em volta dele cuja diferença para o pico fica abaixo do limiar de preferência p dos casos. " +
+      "Prevenção: sempre antes da assistência, no mês de maior Rt acima de 1 entre os três que a antecedem (sem Rt acima de 1, o mês logo antes). Transição: o mês logo depois da assistência. " +
+      "Atenção ao calor: meses que a assistência não sobreclassifica porque a diferença de temperatura passa do veto. Os demais ficam na rotina. Mude a cidade, os anos ou os limiares e o calendário se refaz.";
   }
 
   function nomesNaPosicao(r, m, p) { return r[m].ordem.filter((i) => r[m].posicao[i] === p).sort((a, b) => a - b).map((i) => MESES[i]); }
