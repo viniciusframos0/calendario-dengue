@@ -392,12 +392,15 @@
     const proximo = (i) => (i + 1) % 12, anterior = (i) => (i + 11) % 12;
     // 1) prioridade: média das posições normalizadas no III e no IV (0 = melhor)
     // prioridade: a própria pré-ordem final de cada método (posição 1 = primeira classe)
-    const P3 = r.iii.posicao, P4 = r.iv.posicao;
-    const ambos = idx.filter((i) => P3[i] === 1 && P4[i] === 1);
-    const soIII = idx.filter((i) => P3[i] === 1 && P4[i] !== 1);
-    const soIV = idx.filter((i) => P4[i] === 1 && P3[i] !== 1);
-    const porOrdem = idx.slice().sort((a, b) => (P3[a] + P4[a]) - (P3[b] + P4[b]) || a - b);
-    const pos = (i) => "III " + P3[i] + "º · IV " + P4[i] + "º";
+    // prioridade como no artigo: postos descendente/ascendente; primeira classe = posto 1 nas duas destilações
+    const classe1 = (m) => idx.filter((i) => r[m].ranksDesc[i] === 1 && r[m].ranksAsc[i] === 1);
+    const C3 = classe1("iii"), C4 = classe1("iv");
+    const ambos = C3.filter((i) => C4.includes(i));
+    const soIII = C3.filter((i) => !C4.includes(i));
+    const soIV = C4.filter((i) => !C3.includes(i));
+    const porOrdem = idx.slice().sort((a, b) => (r.iii.mediano[a] + r.iv.mediano[a]) - (r.iii.mediano[b] + r.iv.mediano[b]) || a - b);
+    const dA = (m, i) => r[m].ranksDesc[i] + "/" + r[m].ranksAsc[i];
+    const pos = (i) => "III " + dA("iii", i) + " · IV " + dA("iv", i);
     const ext = (j) => { const col = M.map((l) => l[j]); return [Math.min(...col), Math.max(...col)]; };
     const nz = (i, j) => { const [a, b] = ext(j); return b > a ? (M[i][j] - a) / (b - a) : 0; };
     // 2) carga (assistência): bloco contínuo em volta do pico de casos, com os meses a menos de p do pico
@@ -431,11 +434,11 @@
       const d = document.createElement("div");
       d.className = "mes-a " + tipo[i] + (ambos.includes(i) ? " max" : "");
       d.setAttribute("role", "listitem");
-      const selo = ambos.includes(i) ? '<span class="coroa"><span class="longo">1º nos dois métodos</span><span class="curto">★ 1º</span></span>'
-        : soIII.includes(i) ? '<span class="coroa um"><span class="longo">1º no III</span><span class="curto">1º III</span></span>'
-        : soIV.includes(i) ? '<span class="coroa um"><span class="longo">1º no IV</span><span class="curto">1º IV</span></span>' : "";
-      d.innerHTML = selo + '<span class="nm">' + ABR[i] + '</span><span class="ps"><span>III ' + P3[i] + 'º</span><span>IV ' + P4[i] + 'º</span></span><span class="ac">' + ROT_AC[tipo[i]] + "</span>";
-      d.title = MESES[i] + ": " + P3[i] + "º no ELECTRE III e " + P4[i] + "º no ELECTRE IV. " +
+      const selo = ambos.includes(i) ? '<span class="coroa"><span class="longo">Classe 1 nos dois métodos</span><span class="curto">★ Classe 1</span></span>'
+        : soIII.includes(i) ? '<span class="coroa um"><span class="longo">Classe 1 no III</span><span class="curto">1 no III</span></span>'
+        : soIV.includes(i) ? '<span class="coroa um"><span class="longo">Classe 1 no IV</span><span class="curto">1 no IV</span></span>' : "";
+      d.innerHTML = selo + '<span class="nm">' + ABR[i] + '</span><span class="ps"><span>III ' + dA("iii", i) + '</span><span>IV ' + dA("iv", i) + '</span></span><span class="ac">' + ROT_AC[tipo[i]] + "</span>";
+      d.title = MESES[i] + ": ELECTRE III desc " + r.iii.ranksDesc[i] + " · asc " + r.iii.ranksAsc[i] + " (média " + fmt(r.iii.mediano[i], 2) + "); ELECTRE IV desc " + r.iv.ranksDesc[i] + " · asc " + r.iv.ranksAsc[i] + " (média " + fmt(r.iv.mediano[i], 2) + "). " +
         "Casos " + fmt(M[i][jC], 0) + "/semana · Rt " + fmt(M[i][jRt], 2) + " · " + fmt(M[i][jT], 1) + " °C";
       box.appendChild(d);
     }
@@ -445,7 +448,7 @@
       '<span><i style="background:#f2c14e"></i>Atenção ao calor: o veto térmico impede a carga de cobrir o mês</span>' +
       '<span><i style="background:#8e7cc3"></i>Transição: decidir com os dados do ano</span>' +
       '<span><i style="background:color-mix(in srgb,#2e8b3a 25%,#fff);border:1px solid #2e8b3a"></i>Rotina</span>' +
-      '<span>Os números são a posição do mês na pré-ordem final de cada método; o contorno marca os meses na primeira classe dos dois.</span>';
+      '<span>Os números são os postos descendente/ascendente de cada método, como nas tabelas do artigo; o contorno marca os meses na primeira classe das duas destilações nos dois métodos.</span>';
 
     const grupo = (t) => porOrdem.filter((i) => tipo[i] === t);
     const low = (g) => lista(g.slice().sort((x, y) => x - y).map((i) => MESES[i].toLowerCase()));
@@ -476,16 +479,24 @@
     }).join("");
 
     const gA = grupo("assist"), gK = grupo("calor"), gR = grupo("rotina");
+    const semTopo = (m, nome) => {
+      const melhor = Math.min(...r[m].mediano), g = idx.filter((i) => r[m].mediano[i] === melhor);
+      const incomp = g.length === 2 && r[m].relacao[g[0]][g[1]] === "R";
+      return "no " + nome + ", " + low(g) + (g.length > 1 ? " dividem" : " tem") + " a melhor média dos postos (" + fmt(melhor, 2) + ")" + (incomp ? " e são incomparáveis" : "") + ", sem mês no posto 1 das duas destilações";
+    };
+    const naClasse = (g, nome) => low(g) + (g.length > 1 ? " lideram" : " lidera") + " as duas destilações do " + nome;
+    const indif = ambos.length > 1 && ambos.every((a) => ambos.every((b) => a === b || r.iii.relacao[a][b] === "I"));
     const topoTexto = ambos.length
-      ? (ambos.length > 1 ? low(ambos) + " ficam juntos na primeira classe dos dois métodos, sem que um supere o outro" : low(ambos) + " é a primeira classe dos dois métodos") +
-        (soIII.length ? "; " + low(soIII) + " também é 1º no ELECTRE III" : "") + (soIV.length ? "; " + low(soIV) + " também é 1º no ELECTRE IV" : "") + "."
-      : "não há mês na primeira classe dos dois métodos: o ELECTRE III coloca " + low(soIII) + " em primeiro e o ELECTRE IV, " + low(soIV) + ".";
+      ? low(ambos) + (ambos.length > 1 ? " ficam" : " fica") + " na primeira classe das duas destilações nos dois métodos" + (indif ? ", indiferentes entre si" : "") +
+        (soIII.length ? "; " + low(soIII) + " também fica nessa classe no ELECTRE III" : "") + (soIV.length ? "; " + low(soIV) + " também fica nessa classe no ELECTRE IV" : "") + "."
+      : "nenhum mês fica na primeira classe dos dois métodos: " + (C3.length ? naClasse(C3, "ELECTRE III") : semTopo("iii", "ELECTRE III")) + "; " +
+        (C4.length ? naClasse(C4, "ELECTRE IV") : semTopo("iv", "ELECTRE IV")) + ".";
     $("txt-acoes").textContent = "Em " + c.nome + " (" + textoPeriodo(res.anos) + "), " + topoTexto + " " +
       "Prevenção em " + MESES[prev].toLowerCase() + (prevAcelera ? ", quando o Rt acelera antes da carga" : ", o mês anterior à carga") +
       "; assistência em " + low(gA) + (gK.length ? "; atenção ao calor em " + faixas(gK).toLowerCase() : "") +
       (tipo[trans] === "trans" ? "; " + MESES[trans].toLowerCase() + " decidido pelos dados do ano" : "") +
       (gR.length ? "; rotina em " + faixas(gR).toLowerCase() : "") + ".";
-    $("regra-acoes").textContent = "Como é montado. Prioridade: cada mês mostra a sua posição na pré-ordem final do ELECTRE III e do ELECTRE IV, sem nenhuma média; o selo indica quem está na primeira classe de cada método. " +
+    $("regra-acoes").textContent = "Como é montado. Prioridade: cada mês mostra os seus postos na destilação descendente e na ascendente do ELECTRE III e do ELECTRE IV, como nas tabelas do artigo; o selo marca os meses que ficam no posto 1 das duas destilações. " +
       "As posturas seguem a ordem de uma temporada. Assistência: o pico de casos e os meses seguidos em volta dele cuja diferença para o pico fica abaixo do limiar de preferência p dos casos. " +
       "Prevenção: sempre antes da assistência, no mês de maior Rt acima de 1 entre os três que a antecedem (sem Rt acima de 1, o mês logo antes). Transição: o mês logo depois da assistência. " +
       "Atenção ao calor: meses que a assistência não sobreclassifica porque a diferença de temperatura passa do veto. Os demais ficam na rotina. Mude a cidade, os anos ou os limiares e o calendário se refaz.";
@@ -518,7 +529,7 @@
         ultimaPos = r[m].posicao[i];
         const b = document.createElement("span"); b.className = "mes"; b.textContent = MESES[i];
         const d = document.createElement("span"); d.className = "rk";
-        d.textContent = "desc " + r[m].ranksDesc[i] + " · asc " + r[m].ranksAsc[i] + " · mediana " + fmt(r[m].mediano[i], 2);
+        d.textContent = "desc " + r[m].ranksDesc[i] + " · asc " + r[m].ranksAsc[i] + " · média " + fmt(r[m].mediano[i], 2);
         li.append(a, b, d); ul.appendChild(li);
       }
       const ult = Math.max(...r[m].posicao);
@@ -613,8 +624,8 @@
       const foco = (ev) => {
         grupos.forEach((o, k) => { o.style.opacity = k === i ? 1 : 0.18; });
         mostrarTip(ev, MESES[i], [
-          ["ELECTRE III", r.iii.posicao[i] + "º · mediana " + fmt(r.iii.mediano[i], 2) + " (desc " + r.iii.ranksDesc[i] + ", asc " + r.iii.ranksAsc[i] + ")"],
-          ["ELECTRE IV", r.iv.posicao[i] + "º · mediana " + fmt(r.iv.mediano[i], 2) + " (desc " + r.iv.ranksDesc[i] + ", asc " + r.iv.ranksAsc[i] + ")"],
+          ["ELECTRE III", r.iii.posicao[i] + "º · média " + fmt(r.iii.mediano[i], 2) + " (desc " + r.iii.ranksDesc[i] + ", asc " + r.iii.ranksAsc[i] + ")"],
+          ["ELECTRE IV", r.iv.posicao[i] + "º · média " + fmt(r.iv.mediano[i], 2) + " (desc " + r.iv.ranksDesc[i] + ", asc " + r.iv.ranksAsc[i] + ")"],
         ]);
       };
       g.addEventListener("pointermove", foco);
@@ -793,7 +804,7 @@
       ligarTip(g, (ev) => mostrarTip(ev, MESES[i] + " · " + METODOS[m], [
         ["Destilação descendente", "classe " + d],
         ["Destilação ascendente", "classe " + a],
-        ["Mediana", fmt(r.mediano[i], 2) + " (" + r.posicao[i] + "º)"],
+        ["Média dos postos", fmt(r.mediano[i], 2) + " (" + r.posicao[i] + "º)"],
       ], incomp.length ? "Incomparável com: " + incomp.join(", ") : "Comparável com todos os meses"));
     });
   }
@@ -1050,7 +1061,7 @@
         ligarTip(td, (ev) => mostrarTip(ev, c.nome + " · " + MESES[i], [
           [METODOS[m], p + "º de " + K],
           ["Destilações", "desc " + rr.ranksDesc[i] + " · asc " + rr.ranksAsc[i]],
-          ["Mediana", fmt(rr.mediano[i], 2)],
+          ["Média dos postos", fmt(rr.mediano[i], 2)],
           ["Casos (média sem.)", fmt(g[0], 1)],
           ["Rt", fmt(g[1], 2)],
           ["Umidade", fmtV("umidmed", g[2])],
